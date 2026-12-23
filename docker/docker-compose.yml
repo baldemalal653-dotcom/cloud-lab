@@ -1,0 +1,45 @@
+services:
+  web:
+    build:
+      context: ../application
+      dockerfile: ../docker/Dockerfile
+    container_name: cloud-lab-app
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: cloud_lab
+      DB_USER: cloud_user
+      DB_PASSWORD: ${MYSQL_APP_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - cloud-lab-network
+
+  db:
+    image: mysql:8.4
+    container_name: cloud-lab-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: cloud_lab
+    volumes:
+      - cloud-lab-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - cloud-lab-network
+
+networks:
+  cloud-lab-network:
+    driver: bridge
+
+volumes:
+  cloud-lab-db-data:
+    external: true
+    name: cloud-lab-db-data
